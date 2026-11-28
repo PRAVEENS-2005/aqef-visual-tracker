@@ -1,3 +1,16 @@
+@misc{subramani_2026_24622125,
+  author       = {Subramani, Praveen},
+  title        = {AQEF: Adaptive Quad-Sensor Energy Field Tracking
+                   with Topological Surgery and Cubic-Gated Recovery
+                  },
+  month        = nov,
+  year         = 2026,
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.24622125},
+  url          = {https://doi.org/10.5281/zenodo.24622125},
+}
+
+
 # AQEF — Adaptive Quad-Sensor Energy Field Tracker
 
 Licensed under the GNU GPLv3. See the LICENSE file for details.
