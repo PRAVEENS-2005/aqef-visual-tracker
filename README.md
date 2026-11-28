@@ -1,20 +1,9 @@
-## Citation
-If you use AQEF in your research or robotics projects, please cite:
-```bibtex
-@misc{subramani2026aqef,
-  author       = {Subramani, Praveen},
-  title        = {{AQEF: Adaptive Quad-Sensor Energy Field Tracking with Topological Surgery and Cubic-Gated Recovery}},
-  month        = nov,
-  year         = 2026,
-  publisher    = {Zenodo},
-  version      = {v1.0.0},
-  doi          = {10.5281/zenodo.24622125},
-  url          = {[https://doi.org/10.5281/zenodo.24622125](https://doi.org/10.5281/zenodo.24622125)}
-} 
+Markdown# AQEF — Adaptive Quad-Sensor Energy Field Tracker
 
-# AQEF — Adaptive Quad-Sensor Energy Field Tracker
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24622125.svg)](https://doi.org/10.5281/zenodo.24622125)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-Licensed under the GNU GPLv3. See the LICENSE file for details.
+Licensed under the GNU GPLv3. See the `LICENSE` file for details.
 
 > *Most trackers follow a target. AQEF hunts it back.*
 
@@ -24,7 +13,7 @@ A novel single-object tracker built from first principles — combining four ind
 
 ## The Problem This Solves
 
-Standard correlation trackers (MOSSE, CSRT, KCF) are one-shot systems. Once the target is occluded or leaves frame — they drift, hallucinate, or die. They have no recovery mechanism.
+Standard correlation trackers (MOSSE, CSRT, KCF) are one-shot systems. Once the target is occluded or leaves the frame, they drift, hallucinate, or die. They have no recovery mechanism.
 
 AQEF solves this with a **quad-sensor pipeline** inspired by sensor fusion in robotics — where a lower-confidence signal corrects a higher-level estimator when the primary fails. Same principle. Different domain.
 
@@ -66,13 +55,31 @@ AQEF solves this with a **quad-sensor pipeline** inspired by sensor fusion in ro
 │                     ▼                                                │
 │                OUTPUT bbox                                           │
 └──────────────────────────────────────────────────────────────────────┘
-The Four SensorsLayerMethodRoleFFT Phase CorrelatorDFT cross-power spectrum + PSR confidence   Primary tracker — fast, frequency-domain lock   ORB-KF FusionORB keypoints → median location → Kalman correct   Re-acquisition after target loss   4-State Kinematic Kalman FilterConstant-velocity state model $(x, y, v_x, v_y)$   Physics prediction + blind coasting   Topological Data AnalysisConnected component homology proxy   Distractor rejection when tracker merges onto wrong object   The Novel Re-Acquisition MethodWhen the FFT correlator loses confidence (PSR drops below dynamic threshold $\tau$), the system triggers ORB global search:   Detect ORB keypoints across the entire frame   Match against stored target descriptor   Take median of matched keypoint locations — not centroid, not RANSAC homography   Feed that median point directly into the Kalman Filter as a noisy measurement   FFT re-seeds from the corrected Kalman position   Why median? It is robust to outlier matches. A handful of wrong matches don't corrupt the re-acquisition — the median suppresses them naturally.   This is structurally identical to how a robotics state estimator fuses GPS (low frequency, noisy) with IMU (high frequency, drifts) — the lower-confidence signal corrects the higher-level estimator when the primary fails. Two different domains. Same underlying principle. Derived independently.   Key Engineering DecisionsLogarithmic Image CompressionPythongray = (np.log1p(gray * 5.0) / np.log1p(5.0)).astype(np.float32)
-Suppresses streetlight glare and high-contrast distractors before feature extraction. Called "Digital Sunglasses" in the codebase.   Subpixel Parabolic Peak Fitting
-1D parabola fit on the FFT response surface — eliminates bounding box jitter at sub-pixel precision without any smoothing filter.   Dynamic Tau (Desperation Fix)Pythondynamic_tau = max(2.0, self.base_tau - (coast_frames * 0.1))
-As coasting duration increases, the acceptance threshold lowers — the tracker becomes increasingly willing to re-lock on a weaker signal rather than coast forever.   2D Sparse Morphing Space
-Tests 3–5 aspect ratio variants per frame. Handles target deformation (skateboarder crouching, standing, spinning) without unbounded drift — geometric anti-spaghetti clamps prevent runaway morphing.   Cubic-Gated Template LearningPythondynamic_lr = self.learning_rate * (gamma ** 3)
-Learning rate is zero when confidence is low (avoids learning distractors), accelerates cubically when confidence is high. Only updates the rolling template — pristine template is frozen at init.   PerformanceTested on real skateboarder video footage (outdoor, variable lighting, partial and full occlusion):   ScenarioStandard CSRTAQEFPartial occlusionDrifts to background   Holds lock via CoM gravity   Complete occlusion (>10 frames)Permanently lost   Re-acquires via ORB-KF   High-contrast distractor enters frameMerges onto distractor   TDA surgery rejects distractor   Target changes aspect ratioLoses lock   Morphing space adapts   Streetlight / glarePSR collapses   Log compression suppresses   UsageBashpip install -r requirements.txt
+The Four SensorsLayerMethodRoleFFT Phase CorrelatorDFT cross-power spectrum + PSR confidencePrimary tracker — fast, frequency-domain lockORB-KF FusionORB keypoints → median location → Kalman correctRe-acquisition after target loss4-State Kinematic Kalman FilterConstant-velocity state model $(x, y, v_x, v_y)$Physics prediction + blind coastingTopological Data AnalysisConnected component homology proxyDistractor rejection when tracker merges onto wrong objectThe Novel Re-Acquisition MethodWhen the FFT correlator loses confidence (PSR drops below dynamic threshold $\tau$), the system triggers an ORB global search:Detect ORB keypoints across the entire frame.Match against stored target descriptors.Take the spatial median of matched keypoint locations — not centroid, not RANSAC homography.Feed that median point directly into the Kalman Filter as a noisy measurement ($R = 50.0 I_2$).Re-seed the FFT correlator from the corrected Kalman position.Why median? It is naturally robust to outlier matches. A handful of false background matches will not corrupt the re-acquisition. This is structurally identical to how a robotics state estimator fuses GPS (low frequency, noisy) with IMU (high frequency, drifts).Key Engineering DecisionsLogarithmic Image Compression ("Digital Sunglasses"):Pythongray = (np.log1p(gray * 5.0) / np.log1p(5.0)).astype(np.float32)
+Suppresses streetlight glare and specular highlights before feature extraction.Subpixel Parabolic Peak Fitting:
+1D parabola fit on the FFT response surface eliminates bounding-box jitter at subpixel precision without temporal smoothing lag.Dynamic Tau (Desperation Fix):Pythondynamic_tau = max(2.0, self.base_tau - (coast_frames * 0.1))
+As coasting duration increases, the acceptance threshold lowers so the tracker can re-lock on a weaker signal rather than coasting indefinitely.2D Sparse Morphing Space:
+Tests 3–5 aspect-ratio variants per frame to handle non-rigid target deformation (e.g., crouching, standing, spinning) with geometric "anti-spaghetti" clamps to prevent runaway drift.Cubic-Gated Template Learning:Pythondynamic_lr = self.learning_rate * (gamma ** 3)
+Learning rate is zero when confidence is low ($\gamma \le 0.80$) to prevent template pollution, and accelerates cubically when confidence is high. Updates only the rolling template while keeping the pristine template frozen.Qualitative PerformanceTested on outdoor skateboarder video footage under variable lighting, partial/complete occlusions, and glare:ScenarioStandard CSRTAQEFPartial occlusionDrifts to backgroundHolds lock via CoM gravityComplete occlusion (>10 frames)Permanently lostRe-acquires via ORB-KFHigh-contrast distractor enters frameMerges onto distractorTDA surgery rejects distractorTarget changes aspect ratioLoses lockMorphing space adaptsStreetlight / glarePSR collapsesLog compression suppressesUsageBashpip install -r requirements.txt
 python demo.py --source path/to/video.mp4
-Pass --source path/to/video.mp4 (or --source 0 for live webcam)Click and drag to draw bounding box around target   Press ENTER to begin tracking   Press Q or ESC to quit   Live display shows:Bounding box (colour = tracker state)   Status: FFT LOCKED / ORB EKF FUSED / BLIND COASTING / TDA SURGERY   Gamma value and coast frame count   Phase-field heatmap (top-right corner) — real-time FFT response visualisation   Tracker State ColoursColourStateMeaning🟢 GreenFFT LOCKEDHigh confidence, primary tracker active   🟣 MagentaORB EKF FUSEDRe-acquiring via keypoint fusion   🟠 OrangeBLIND COASTINGKalman momentum, waiting for signal   —TDA SURGERYDistractor rejected, confidence forced low   Related WorkThis tracker draws architectural inspiration from[cite: 3]:MOSSE (Bolme et al., 2010) — FFT correlation filter baseline[cite: 3]ECO (Danelljan et al., 2017) — discriminative correlation with sample memory[cite: 3]Kalman & Multi-Sensor Fusion in robotics (Thrun, Burgard, Fox) — the structural parallel for re-acquisition[cite: 3]Topological Data Analysis (Carlsson, 2009) — homology proxy for distractor detection[cite: 3]AQEF combines elements from all four in a single real-time system — without requiring any neural network or GPU[cite: 3].AuthorPraveen S — Mechatronics Engineering, Bannari Amman Institute of Technology   Built as part of an autonomous drone perception and target tracking project.LinkedIn · GitHub   "Most engineers solve the problem in front of them. This tracker hunts the problem down."[cite: 3]
+Pass --source path/to/video.mp4 (or --source 0 for live webcam).Click and drag to draw a bounding box around the target.Press ENTER to begin tracking; press Q or ESC to quit.Live Display Overlay:Bounding box (color-coded by active tracker mode)Status label (FFT LOCKED / ORB EKF FUSED / BLIND COASTING / TDA SURGERY)Confidence gate ($\gamma$) and coast frame counterPhase-field heatmap (top-right corner) showing real-time FFT response energyColorStateMeaning🟢 GreenFFT LOCKEDHigh confidence, primary tracker active🟣 MagentaORB EKF FUSEDRe-acquiring via global keypoint fusion🟠 OrangeBLIND COASTINGKalman momentum active, awaiting re-lock🔴 Red / GateTDA SURGERYDistractor rejected, confidence forced low ($\gamma = 0.10$)Related WorkAQEF draws architectural inspiration from:MOSSE (Bolme et al., 2010) — FFT correlation filter baselineECO (Danelljan et al., 2017) — Discriminative correlation with sample memoryKalman & Multi-Sensor Fusion (Thrun, Burgard, Fox) — Probabilistic state estimation parallelTopological Data Analysis (Carlsson, 2009) — Connected-component homology proxy for distractor rejectionCitationIf you use AQEF in your research or robotics projects, please cite:Code snippet@misc{subramani2026aqef,
+  author       = {Subramani, Praveen},
+  title        = {{AQEF: Adaptive Quad-Sensor Energy Field Tracking with Topological Surgery and Cubic-Gated Recovery}},
+  month        = nov,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1.0.0},
+  doi          = {10.5281/zenodo.24622125},
+  url          = {https://doi.org/10.5281/zenodo.24622125}
+}
+AuthorPraveen Subramani — Mechatronics Engineering, Bannari Amman Institute of TechnologyBuilt as part of an autonomous drone perception and target tracking project.GitHub · Zenodo Preprint"Most engineers solve the problem in front of them. This tracker hunts the problem down."
+### Quick Command to Update & Push
+Run this inside your `~/aqef-visual-tracker` folder to write `README.md` cleanly and push it to GitHub:
+
+```bash
+cat << 'EOF' > README.md
+# Paste the Markdown block above here, then type EOF on a new line
 EOF
-Use the **Copy code** button at the top right of the box, paste it into your terminal, and push with `git add README.md && git commit -m "docs: refine architecture flow and links" && git push`!
+git add README.md
+git commit -m "docs: fix README formatting and add Zenodo DOI citation"
+git push
