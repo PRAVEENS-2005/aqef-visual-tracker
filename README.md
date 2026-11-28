@@ -1,15 +1,16 @@
-@misc{subramani_2026_24622125,
+## Citation
+If you use AQEF in your research or robotics projects, please cite:
+```bibtex
+@misc{subramani2026aqef,
   author       = {Subramani, Praveen},
-  title        = {AQEF: Adaptive Quad-Sensor Energy Field Tracking
-                   with Topological Surgery and Cubic-Gated Recovery
-                  },
+  title        = {{AQEF: Adaptive Quad-Sensor Energy Field Tracking with Topological Surgery and Cubic-Gated Recovery}},
   month        = nov,
   year         = 2026,
   publisher    = {Zenodo},
+  version      = {v1.0.0},
   doi          = {10.5281/zenodo.24622125},
-  url          = {https://doi.org/10.5281/zenodo.24622125},
-}
-
+  url          = {[https://doi.org/10.5281/zenodo.24622125](https://doi.org/10.5281/zenodo.24622125)}
+} 
 
 # AQEF — Adaptive Quad-Sensor Energy Field Tracker
 
